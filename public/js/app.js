@@ -363,8 +363,6 @@ pages.home = {
   },
   render({ s, works, wip, links }) {
     const recent = works.slice(0, 6);
-    const colA = recent.filter((_, i) => i % 2 === 0);
-    const colB = recent.filter((_, i) => i % 2 === 1);
     main.innerHTML = `
     <section class="hero" data-tone-zone="light">
       <div class="hero-par"><div class="hero-media">${s.hero_image_url ? `<img src="${esc(s.hero_image_url)}" alt="" fetchpriority="high">` : '<div class="ph"></div>'}</div></div>
@@ -383,10 +381,7 @@ pages.home = {
       </div></div>
       ${
         recent.length
-          ? `<div class="home-works-grid">
-        <div class="col">${colA.map((w) => cardHTML(w)).join('')}</div>
-        <div class="col">${colB.map((w) => cardHTML(w)).join('')}</div>
-      </div>`
+          ? `<div class="home-works-grid">${recent.map((w) => cardHTML(w)).join('')}</div>`
           : `<div class="home-works-grid"><p class="muted">공개된 작품 없음</p></div>`
       }
     </section>
@@ -452,15 +447,15 @@ pages.home = {
       words.forEach((w, i) => w.classList.toggle('on', i < n));
     });
 
-    // works: 두 번째 열이 조금 더 빠르게 움직임
-    const colsB = $('.home-works-grid .col:nth-child(2)', main);
-    if (colsB) {
+    // works: 가운데 열이 조금 더 빠르게 움직임
+    const midCards = $$('.home-works-grid > .card:nth-child(3n + 2)', main);
+    if (midCards.length) {
       const grid = $('.home-works-grid', main);
       scrollFns.push(() => {
-        if (rm || window.innerWidth < 560) return (colsB.style.transform = '');
+        const off = rm || window.innerWidth <= 560;
         const r = grid.getBoundingClientRect();
         const p = clamp((window.innerHeight - r.top) / (r.height + window.innerHeight));
-        colsB.style.transform = `translate3d(0, ${(0.5 - p) * 120}px, 0)`;
+        midCards.forEach((c) => (c.style.transform = off ? '' : `translate3d(0, ${(0.5 - p) * 120}px, 0)`));
       });
     }
 
