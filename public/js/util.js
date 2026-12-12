@@ -45,15 +45,30 @@ export function linkify(text) {
   return out + esc(s.slice(last));
 }
 
-export const NEW_MS = 3 * 86400 * 1000; // 이 기간 안에 올린 공지에 'new' 점 표시
+export const NEW_MS = 3 * 86400 * 1000; // 이 기간 안에 보낸 메시지에 안 읽은 점 표시
 
-export function noteHTML(n) {
+export function fmtAgo(ts) {
+  const m = Math.floor((Date.now() - ts) / 60000);
+  if (m < 1) return '방금';
+  if (m < 60) return `${m}분 전`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}시간 전`;
+  const d = Math.floor(h / 24);
+  if (d < 7) return `${d}일 전`;
+  return fmtDate(ts);
+}
+
+/** 운영자 메시지 한 개 (프로필 + 이름 + 시간 + 말풍선) */
+export function msgHTML(n, nick = 'saccharin') {
   const isNew = Date.now() - n.created_at < NEW_MS;
-  return `<li class="note" id="n-${Number(n.id)}">
-    <p class="note-time"><time datetime="${new Date(n.created_at).toISOString()}">${fmtDateTime(n.created_at)}</time>${
-      n.pinned ? '<span class="note-tag">고정</span>' : ''
-    }${isNew ? '<span class="note-new">new</span>' : ''}</p>
-    <p class="note-text">${linkify(n.body)}</p>
+  return `<li class="msg" id="m-${Number(n.id)}">
+    <span class="msg-avatar" aria-hidden="true">${esc([...nick][0] || 's')}</span>
+    <div class="msg-main">
+      <p class="msg-meta"><strong class="msg-from">${esc(nick)}</strong>${isNew ? '<i class="msg-dot" title="새 메시지"></i>' : ''}<time datetime="${new Date(n.created_at).toISOString()}" title="${fmtDateTime(n.created_at)}">${fmtAgo(n.created_at)}</time>${
+        n.pinned ? '<span class="msg-pin">고정</span>' : ''
+      }</p>
+      <p class="msg-bubble">${linkify(n.body)}</p>
+    </div>
   </li>`;
 }
 

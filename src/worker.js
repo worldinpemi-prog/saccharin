@@ -593,7 +593,7 @@ async function adminNotices(request, env, id) {
   const b = await request.json().catch(() => ({}));
   const body = String(b.body || '').trim().slice(0, NOTICE_MAX_LEN);
   const pinned = b.pinned ? 1 : 0;
-  if (!body) return fail(400, '공지 내용 입력 필요');
+  if (!body) return fail(400, '메시지 내용 입력 필요');
   const t = now();
   if (m === 'POST') {
     const r = await env.DB.prepare('INSERT INTO notices (body, pinned, created_at, updated_at) VALUES (?, ?, ?, ?)').bind(body, pinned, t, t).run();
@@ -602,7 +602,7 @@ async function adminNotices(request, env, id) {
     await env.DB.prepare('UPDATE notices SET body = ?, pinned = ?, updated_at = ? WHERE id = ?').bind(body, pinned, t, id).run();
   } else return fail(405, 'method not allowed');
   const row = await env.DB.prepare('SELECT * FROM notices WHERE id = ?').bind(id).first();
-  if (!row) return fail(404, '공지를 찾을 수 없음');
+  if (!row) return fail(404, '메시지를 찾을 수 없음');
   return json(row);
 }
 

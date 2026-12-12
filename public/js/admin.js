@@ -1,4 +1,4 @@
-// 관리 페이지 — 작품 / 공지 / 질문함 / 링크 / 사이트 설정
+// 관리 페이지 — 작품 / 메시지 / 질문함 / 링크 / 사이트 설정
 import { api, DEMO } from './api.js';
 import { esc, href, $, $$, fmtDate, fmtDateTime, toast, KIND_LABEL, STAGES } from './util.js';
 
@@ -50,7 +50,7 @@ async function renderDashboard(main, ctx) {
   main.innerHTML = `<section class="admin">
     <div class="admin-tabs" role="tablist">
       <button role="tab" data-tab="works">작품</button>
-      <button role="tab" data-tab="notices">공지</button>
+      <button role="tab" data-tab="notices">메시지</button>
       <button role="tab" data-tab="questions">질문함<span class="badge q-badge" hidden></span></button>
       <button role="tab" data-tab="links">링크</button>
       <button role="tab" data-tab="site">사이트 설정</button>
@@ -304,17 +304,17 @@ async function tabWorks(body, ctx) {
   return () => offPreview && offPreview();
 }
 
-/* ───────── 공지 ───────── */
+/* ───────── 운영자 메시지 (DB 이름은 notices) ───────── */
 
 const NOTICE_MAX = 2000;
 
 async function tabNotices(body) {
   let notes = await api.adminNotices();
   body.innerHTML = `<form class="panel notice-form" style="max-width:760px;margin-bottom:36px">
-      <div class="field"><label for="nt-body">새 공지 (메인 화면에 최근 3개, News 메뉴에 전체 표시)</label>
-        <textarea class="textarea" id="nt-body" name="body" maxlength="${NOTICE_MAX}" style="min-height:140px" placeholder="공지 내용 입력. 줄바꿈 그대로 표시, http 주소는 자동 링크"></textarea>
+      <div class="field"><label for="nt-body">새 메시지 (메인 화면에 최근 3개, Messages 메뉴에 전체 표시)</label>
+        <textarea class="textarea" id="nt-body" name="body" maxlength="${NOTICE_MAX}" style="min-height:140px" placeholder="메시지 입력. 줄바꿈 그대로 표시, http 주소는 자동 링크"></textarea>
         <div class="hint-row"><span>최대 ${NOTICE_MAX.toLocaleString()}자</span><span class="count">0 / ${NOTICE_MAX}</span></div></div>
-      <div class="btns"><label class="check"><input type="checkbox" name="pinned">맨 위에 고정</label><span class="spacer" style="flex:1"></span><button class="btn btn-solid" type="submit">공지 올리기</button></div>
+      <div class="btns"><label class="check"><input type="checkbox" name="pinned">맨 위에 고정</label><span class="spacer" style="flex:1"></span><button class="btn btn-solid" type="submit">메시지 남기기</button></div>
     </form>
     <p class="muted notice-sum" style="margin:0 0 16px"></p>
     <div class="notice-list" style="max-width:760px"></div>`;
@@ -326,7 +326,7 @@ async function tabNotices(body) {
   const sortNotes = () => notes.sort((a, b) => b.pinned - a.pinned || b.created_at - a.created_at);
   const draw = () => {
     sortNotes();
-    $('.notice-sum', body).textContent = notes.length ? `올린 공지 ${notes.length}개 · 고정 글은 맨 위` : '올린 공지 없음';
+    $('.notice-sum', body).textContent = notes.length ? `남긴 메시지 ${notes.length}개 · 고정 메시지는 맨 위` : '남긴 메시지 없음';
     listEl.innerHTML = notes
       .map(
         (n) => `<article class="q-item" data-id="${n.id}">
@@ -344,7 +344,7 @@ async function tabNotices(body) {
 
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!f.body.value.trim()) return toast('공지 내용 입력 필요');
+    if (!f.body.value.trim()) return toast('메시지 내용 입력 필요');
     const btn = $('button[type=submit]', f);
     btn.disabled = true;
     try {
@@ -352,7 +352,7 @@ async function tabNotices(body) {
       f.reset();
       count.textContent = `0 / ${NOTICE_MAX}`;
       draw();
-      toast('공지 등록 완료');
+      toast('메시지 등록 완료');
     } catch (ex) {
       toast(ex.message);
     } finally {
@@ -371,7 +371,7 @@ async function tabNotices(body) {
         draw();
         toast('저장 완료');
       } else if (e.target.closest('.del')) {
-        if (!confirm('이 공지 삭제 (복구 불가)')) return;
+        if (!confirm('이 메시지 삭제 (복구 불가)')) return;
         await api.deleteNotice(n.id);
         notes = notes.filter((x) => x.id !== n.id);
         draw();

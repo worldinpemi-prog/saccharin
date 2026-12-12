@@ -182,7 +182,7 @@ export default {
   adminNotices: () => tick([...store.notices].sort(sortNotes)),
   saveNotice: async (n) => {
     const body = String(n.body || '').trim();
-    if (!body) throw err('공지 내용 입력 필요');
+    if (!body) throw err('메시지 내용 입력 필요');
     const t = Date.now();
     if (n.id) {
       const x = store.notices.find((v) => v.id === n.id);

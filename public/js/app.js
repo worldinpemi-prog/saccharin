@@ -1,5 +1,5 @@
 import { api, DEMO } from './api.js';
-import { esc, href, $, $$, clamp, lerp, wait, reduceMotion, KIND_LABEL, fmtDate, ICON, media, stageHTML, cardHTML, toast, noteHTML } from './util.js';
+import { esc, href, $, $$, clamp, lerp, wait, reduceMotion, KIND_LABEL, fmtDate, ICON, media, stageHTML, cardHTML, toast, msgHTML } from './util.js';
 
 const main = $('#main');
 const nav = $('.nav');
@@ -100,7 +100,7 @@ const routes = [
   [/^\/works\/?$/, 'works'],
   [/^\/works\/([^/?#]+)/, 'work'],
   [/^\/wip\/?$/, 'wip'],
-  [/^\/news\/?$/, 'news'],
+  [/^\/(messages|news)\/?$/, 'messages'],
   [/^\/ask\/?$/, 'ask'],
   [/^\/ask\/([^/?#]+)/, 'askView'],
   [/^\/links\/?$/, 'links'],
@@ -181,7 +181,7 @@ function pageTitle(route, data) {
     works: `works — ${nick}`,
     work: data && data.work ? `${data.work.title} — ${nick}` : nick,
     wip: `in progress — ${nick}`,
-    news: `news — ${nick}`,
+    messages: `messages — ${nick}`,
     ask: `ask — ${nick}`,
     askView: `내 질문 — ${nick}`,
     links: `links — ${nick}`,
@@ -267,7 +267,7 @@ function footerHTML(s, links, { withCta = true } = {}) {
         <div class="foot-col"><h3>Menu</h3><ul>
           <li><a href="${href('/works')}" data-link>Works</a></li>
           <li><a href="${href('/wip')}" data-link>In progress</a></li>
-          <li><a href="${href('/news')}" data-link>News</a></li>
+          <li><a href="${href('/messages')}" data-link>Messages</a></li>
           <li><a href="${href('/ask')}" data-link>Ask</a></li>
           <li><a href="${href('/links')}" data-link>Links</a></li>
         </ul></div>
@@ -379,13 +379,13 @@ pages.home = {
 
     ${
       notes.length
-        ? `<section class="home-news" aria-labelledby="hn-title">
-      <div class="home-news-head">
-        <h2 class="sec-title rv" id="hn-title">news</h2>
-        <p class="muted rv" style="margin:0 0 24px">공지 및 최근 소식</p>
-        <a class="btn rv" href="${href('/news')}" data-link>전체 소식 보기</a>
+        ? `<section class="home-msgs" aria-labelledby="hm-title">
+      <div class="home-msgs-head">
+        <h2 class="sec-title rv" id="hm-title">messages</h2>
+        <p class="muted rv" style="margin:0 0 24px">${esc(s.nickname || 'saccharin')}의 최근 메시지</p>
+        <a class="btn rv" href="${href('/messages')}" data-link>메시지 전체 보기</a>
       </div>
-      <ol class="note-list rv">${notes.map(noteHTML).join('')}</ol>
+      <ol class="msg-list rv">${notes.map((n) => msgHTML(n, s.nickname)).join('')}</ol>
     </section>`
         : ''
     }
@@ -743,33 +743,33 @@ pages.wip = {
   },
 };
 
-/* ───────────── 페이지: 소식(공지) ───────────── */
+/* ───────────── 페이지: 운영자 메시지 ───────────── */
 
-const NEWS_PAGE = 20;
-pages.news = {
+const MSG_PAGE = 20;
+pages.messages = {
   async load() {
     const [s, notes, links] = await Promise.all([getSite(), api.notices(200), getLinks()]);
     return { s, notes, links };
   },
   render({ s, notes, links }) {
     main.innerHTML = `
-    <header class="page-head">
-      <h1 class="page-title rv">news<sup>${notes.length}</sup></h1>
-      <p class="page-lede rv">공지 및 최근 소식<br>최신 글이 위, 고정 글은 맨 위</p>
+    <header class="page-head msgs-head">
+      <h1 class="page-title rv">messages<sup>${notes.length}</sup></h1>
+      <p class="page-lede rv">${esc(s.nickname || 'saccharin')}의 메시지 모음</p>
     </header>
     ${
       notes.length
-        ? `<div class="news-body"><ol class="note-list"></ol><div class="news-more" hidden><button class="btn" type="button">더 보기</button></div></div>`
-        : `<div class="empty"><p>등록된 소식 없음</p></div>`
+        ? `<div class="msgs-body"><ol class="msg-list"></ol><div class="msgs-more" hidden><button class="btn" type="button">이전 메시지 더 보기</button></div></div>`
+        : `<div class="empty"><p>남긴 메시지 없음</p></div>`
     }
     ${footerHTML(s, links)}`;
-    const list = $('.note-list', main);
+    const list = $('.msg-list', main);
     if (!list) return;
-    const moreBox = $('.news-more', main);
+    const moreBox = $('.msgs-more', main);
     let shown = 0;
     const more = () => {
-      list.insertAdjacentHTML('beforeend', notes.slice(shown, shown + NEWS_PAGE).map(noteHTML).join(''));
-      shown += NEWS_PAGE;
+      list.insertAdjacentHTML('beforeend', notes.slice(shown, shown + MSG_PAGE).map((n) => msgHTML(n, s.nickname)).join(''));
+      shown += MSG_PAGE;
       moreBox.hidden = shown >= notes.length;
     };
     more();
