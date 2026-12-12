@@ -1,5 +1,5 @@
 import { api, DEMO } from './api.js';
-import { esc, href, $, $$, clamp, lerp, wait, reduceMotion, KIND_LABEL, fmtDate, ICON, media, stageHTML, cardHTML, toast } from './util.js';
+import { esc, href, $, $$, clamp, lerp, wait, reduceMotion, KIND_LABEL, fmtDate, ICON, media, stageHTML, cardHTML, toast, noteHTML } from './util.js';
 
 const main = $('#main');
 const nav = $('.nav');
@@ -100,6 +100,7 @@ const routes = [
   [/^\/works\/?$/, 'works'],
   [/^\/works\/([^/?#]+)/, 'work'],
   [/^\/wip\/?$/, 'wip'],
+  [/^\/news\/?$/, 'news'],
   [/^\/ask\/?$/, 'ask'],
   [/^\/ask\/([^/?#]+)/, 'askView'],
   [/^\/links\/?$/, 'links'],
@@ -180,6 +181,7 @@ function pageTitle(route, data) {
     works: `works — ${nick}`,
     work: data && data.work ? `${data.work.title} — ${nick}` : nick,
     wip: `in progress — ${nick}`,
+    news: `news — ${nick}`,
     ask: `ask — ${nick}`,
     askView: `내 질문 — ${nick}`,
     links: `links — ${nick}`,
@@ -265,6 +267,7 @@ function footerHTML(s, links, { withCta = true } = {}) {
         <div class="foot-col"><h3>Menu</h3><ul>
           <li><a href="${href('/works')}" data-link>Works</a></li>
           <li><a href="${href('/wip')}" data-link>In progress</a></li>
+          <li><a href="${href('/news')}" data-link>News</a></li>
           <li><a href="${href('/ask')}" data-link>Ask</a></li>
           <li><a href="${href('/links')}" data-link>Links</a></li>
         </ul></div>
@@ -353,15 +356,16 @@ const pages = {};
 
 pages.home = {
   async load() {
-    const [s, works, wip, links] = await Promise.all([
+    const [s, works, wip, links, notes] = await Promise.all([
       getSite(),
       api.works({ status: 'published' }),
       api.works({ status: 'wip' }),
       getLinks(),
+      api.notices(3).catch(() => []),
     ]);
-    return { s, works, wip, links };
+    return { s, works, wip, links, notes };
   },
-  render({ s, works, wip, links }) {
+  render({ s, works, wip, links, notes }) {
     const recent = works.slice(0, 6);
     main.innerHTML = `
     <section class="hero" data-tone-zone="light">
@@ -372,6 +376,19 @@ pages.home = {
     </section>
 
     ${s.about ? `<section class="statement"><p class="statement-text">${splitWords(s.about)}</p></section>` : ''}
+
+    ${
+      notes.length
+        ? `<section class="home-news" aria-labelledby="hn-title">
+      <div class="home-news-head">
+        <h2 class="sec-title rv" id="hn-title">news</h2>
+        <p class="muted rv" style="margin:0 0 24px">공지 및 최근 소식</p>
+        <a class="btn rv" href="${href('/news')}" data-link>전체 소식 보기</a>
+      </div>
+      <ol class="note-list rv">${notes.map(noteHTML).join('')}</ol>
+    </section>`
+        : ''
+    }
 
     <section class="home-works" aria-labelledby="hw-title">
       <div class="home-works-head"><div class="sticky">
@@ -723,6 +740,40 @@ pages.wip = {
       box.classList.remove('on');
       cancelAnimationFrame(raf);
     };
+  },
+};
+
+/* ───────────── 페이지: 소식(공지) ───────────── */
+
+const NEWS_PAGE = 20;
+pages.news = {
+  async load() {
+    const [s, notes, links] = await Promise.all([getSite(), api.notices(200), getLinks()]);
+    return { s, notes, links };
+  },
+  render({ s, notes, links }) {
+    main.innerHTML = `
+    <header class="page-head">
+      <h1 class="page-title rv">news<sup>${notes.length}</sup></h1>
+      <p class="page-lede rv">공지 및 최근 소식<br>최신 글이 위, 고정 글은 맨 위</p>
+    </header>
+    ${
+      notes.length
+        ? `<div class="news-body"><ol class="note-list"></ol><div class="news-more" hidden><button class="btn" type="button">더 보기</button></div></div>`
+        : `<div class="empty"><p>등록된 소식 없음</p></div>`
+    }
+    ${footerHTML(s, links)}`;
+    const list = $('.note-list', main);
+    if (!list) return;
+    const moreBox = $('.news-more', main);
+    let shown = 0;
+    const more = () => {
+      list.insertAdjacentHTML('beforeend', notes.slice(shown, shown + NEWS_PAGE).map(noteHTML).join(''));
+      shown += NEWS_PAGE;
+      moreBox.hidden = shown >= notes.length;
+    };
+    more();
+    $('button', moreBox).addEventListener('click', more);
   },
 };
 

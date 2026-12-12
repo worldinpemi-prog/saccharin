@@ -14,8 +14,8 @@ wrangler.jsonc        바인딩·공개 변수·도메인
 src/worker.js         서버 전부: API, 관리자 로그인, 익명 질문, 이미지(R2), 디스코드 알림, D1 스키마(자동 생성)
 public/index.html     뼈대(상단 고정 메뉴, 모바일 메뉴, 페이지 전환 커튼)
 public/css/style.css  디자인 전부 (토큰은 :root)
-public/js/app.js      라우터 + 공개 페이지(home/works/work/wip/ask/askView/links/404) + 스크롤 효과
-public/js/admin.js    관리 페이지(/admin): 작품·질문함·링크·사이트 설정
+public/js/app.js      라우터 + 공개 페이지(home/works/work/wip/news/ask/askView/links/404) + 스크롤 효과
+public/js/admin.js    관리 페이지(/admin): 작품·공지·질문함·링크·사이트 설정
 public/js/util.js     esc(), href(), cardHTML(), stageHTML(), toast() 등 공용
 public/js/api.js      fetch 래퍼. window.SF_DEMO면 demo.js 가짜 데이터 사용
 public/js/demo.js     미리보기 전용 가짜 데이터 (실사이트에선 안 쓰임)
@@ -31,6 +31,7 @@ public/fonts/         Archivo(가변, wdth 62–125) + Pretendard 자체 호스�
 - works: kind(character|world), status(published|wip|hidden), stage(0기획/1작업/2테스트), title, subtitle(한 줄 소개), description(설명, 상세·제작중 목록에 표시), thumb(R2 key), body_html, links(JSON), sort
   - `tags` 칸은 옛 데이터용으로만 남아 있음(사용 안 함, 태그 기능 없음)
 - questions: token_hash(비밀 링크 해시), body, images(R2 key 배열), answer, seen, ip_hash
+- notices(body, pinned, created_at, updated_at): 공지. 순수 텍스트(줄바꿈 유지, http 주소만 linkify()로 자동 링크). 고정 글 먼저 → 최신순. 메인 홈에 3개, /news에 전체(20개씩 더 보기). 3일 이내 글에 new 점(accent)
 - links, settings(nickname, hero_note, about, hero_image), blocks, login_attempts
 - visits(day, vid): 일일 순 방문자. 한국 시간 기준, vid = IP+UA+날짜 해시. 관리자·봇 제외, 90일 지난 건 자동 삭제. 관리 페이지 '방문자' 탭에서만 보임
 - 이미지: `pub/…` 공개(/media/pub/…), `q/…` 질문 첨부 → 관리자 또는 질문자 토큰으로만 열람

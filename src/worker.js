@@ -13,7 +13,8 @@ const Q_MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const Q_MAX_LEN = 3000;
 const Q_RATE_LIMIT = 5; // 같은 접속지에서 10분에 최대 질문 수
 const ADMIN_MAX_UPLOAD = 15 * 1024 * 1024;
-const LOGIN_MAX_FAILS = 5; // 15분에 최대 로그인 실패 횟수
+const LOGIN_MAX_FAILS = 5;
+const NOTICE_MAX_LEN = 2000; // 15분에 최대 로그인 실패 횟수
 
 const IMAGE_TYPES = {
   'image/jpeg': 'jpg',
@@ -71,6 +72,14 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS blocks (ip_hash TEXT PRIMARY KEY, created_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS login_attempts (ip_hash TEXT NOT NULL, ts INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS visits (day TEXT NOT NULL, vid TEXT NOT NULL, PRIMARY KEY (day, vid))`,
+  `CREATE TABLE IF NOT EXISTS notices (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    body TEXT NOT NULL,
+    pinned INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_notice ON notices(pinned, created_at)`,
   `CREATE INDEX IF NOT EXISTS idx_q_ip ON questions(ip_hash, created_at)`,
   `CREATE INDEX IF NOT EXISTS idx_login ON login_attempts(ip_hash, ts)`,
 ];
@@ -265,6 +274,14 @@ async function apiWork(slug, env) {
 
 async function apiLinks(env) {
   const { results } = await env.DB.prepare('SELECT * FROM links ORDER BY sort ASC, id ASC').all();
+  return json(results);
+}
+
+async function apiNotices(url, env) {
+  const limit = Math.max(1, Math.min(200, Number(url.searchParams.get('limit')) || 50));
+  const { results } = await env.DB.prepare('SELECT id, body, pinned, created_at, updated_at FROM notices ORDER BY pinned DESC, created_at DESC LIMIT ?')
+    .bind(limit)
+    .all();
   return json(results);
 }
 
@@ -563,6 +580,32 @@ async function adminLinks(request, env, id) {
   return fail(405, 'method not allowed');
 }
 
+async function adminNotices(request, env, id) {
+  const m = request.method;
+  if (m === 'GET') {
+    const { results } = await env.DB.prepare('SELECT * FROM notices ORDER BY pinned DESC, created_at DESC').all();
+    return json(results);
+  }
+  if (m === 'DELETE' && id) {
+    await env.DB.prepare('DELETE FROM notices WHERE id = ?').bind(id).run();
+    return json({ ok: true });
+  }
+  const b = await request.json().catch(() => ({}));
+  const body = String(b.body || '').trim().slice(0, NOTICE_MAX_LEN);
+  const pinned = b.pinned ? 1 : 0;
+  if (!body) return fail(400, '공지 내용 입력 필요');
+  const t = now();
+  if (m === 'POST') {
+    const r = await env.DB.prepare('INSERT INTO notices (body, pinned, created_at, updated_at) VALUES (?, ?, ?, ?)').bind(body, pinned, t, t).run();
+    id = r.meta.last_row_id;
+  } else if (m === 'PUT' && id) {
+    await env.DB.prepare('UPDATE notices SET body = ?, pinned = ?, updated_at = ? WHERE id = ?').bind(body, pinned, t, id).run();
+  } else return fail(405, 'method not allowed');
+  const row = await env.DB.prepare('SELECT * FROM notices WHERE id = ?').bind(id).first();
+  if (!row) return fail(404, '공지를 찾을 수 없음');
+  return json(row);
+}
+
 async function adminSettings(request, env) {
   if (request.method === 'GET') return json(await getSettings(env));
   const b = await request.json().catch(() => ({}));
@@ -636,6 +679,7 @@ async function handleApi(request, env, ctx, url) {
   if (m === 'GET' && path === '/api/works') return apiWorks(url, env);
   if (m === 'GET' && seg[1] === 'works' && seg[2]) return apiWork(decodeURIComponent(seg[2]), env);
   if (m === 'GET' && path === '/api/links') return apiLinks(env);
+  if (m === 'GET' && path === '/api/notices') return apiNotices(url, env);
   if (m === 'POST' && path === '/api/ask') return apiAskCreate(request, env, ctx);
   if (m === 'GET' && seg[1] === 'ask' && seg[2] && seg[3] === 'img') return apiAskImage(seg[2], seg[4], env);
   if (m === 'GET' && seg[1] === 'ask' && seg[2]) return apiAskView(seg[2], env);
@@ -657,6 +701,8 @@ async function handleApi(request, env, ctx, url) {
         return adminQuestions(request, env, seg[3] ? Number(seg[3]) : null, seg[4]);
       case 'links':
         return adminLinks(request, env, seg[3] ? Number(seg[3]) : null);
+      case 'notices':
+        return adminNotices(request, env, seg[3] ? Number(seg[3]) : null);
       case 'settings':
         return adminSettings(request, env);
       case 'stats':

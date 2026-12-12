@@ -469,6 +469,35 @@ main:focus { outline: none; }
 .qa-answer { background: var(--ink); color: var(--paper); padding: 28px clamp(20px, 3vw, 36px); border: 0; }
 .qa-answer h2 { color: var(--mist); }
 
+/* ───────── news (공지) ───────── */
+.home-news { padding: 0 var(--pad) clamp(100px, 14vw, 200px); display: grid; grid-template-columns: repeat(12, 1fr); gap: var(--gap); }
+.home-news-head { grid-column: 1 / span 4; }
+.home-news .note-list { grid-column: 5 / -1; }
+.home-news .note-text { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.note-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.note { display: grid; grid-template-columns: minmax(9em, 3fr) 9fr; gap: var(--gap); padding: clamp(18px, 2.2vw, 30px) 0; border-bottom: 1px solid var(--line); scroll-margin-top: calc(var(--nav-h) + 24px); }
+.note-time { margin: 0; padding-top: .35em; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: var(--t-xs); color: var(--graphite); font-variant-numeric: tabular-nums; align-self: start; }
+.note-time time { white-space: nowrap; }
+.note-tag { font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--ink); color: var(--ink); }
+.note-new { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
+.note-new::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.note-text { margin: 0; font-size: var(--t-l); line-height: 1.55; letter-spacing: -0.01em; white-space: pre-wrap; overflow-wrap: anywhere; word-break: keep-all; }
+.note-text a { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.note-text a:hover { color: var(--graphite); }
+.news-body { padding: 0 var(--pad) clamp(100px, 12vw, 180px); }
+.news-more { padding-top: 36px; }
+@media (max-width: 900px) {
+  .home-news-head, .home-news .note-list { grid-column: 1 / -1; }
+  .home-news-head { margin-bottom: 8px; }
+}
+@media (max-width: 640px) {
+  .note { grid-template-columns: 1fr; gap: 8px; }
+  .note-time { padding-top: 0; }
+  .note-text { font-size: var(--t-m); }
+}
+.check { display: inline-flex; align-items: center; gap: 8px; font-size: var(--t-s); cursor: pointer; }
+.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); }
+
 /* ───────── links page ───────── */
 .link-list { list-style: none; margin: 0; padding: 0 0 clamp(100px, 12vw, 180px); border-top: 1px solid var(--line); }
 .link-row { position: relative; display: grid; grid-template-columns: repeat(12, 1fr); gap: var(--gap); align-items: center; padding: clamp(18px, 2.4vw, 32px) var(--pad); border-bottom: 1px solid var(--line); overflow: hidden; isolation: isolate; }

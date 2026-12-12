@@ -62,8 +62,15 @@ const store = {
     { id: 1, token: 'demo-answered-question-token-000', body: '캐릭터 만들 때 말투는 어떻게 정하세요?', images: [], answer: '먼저 그 캐릭터가 하루를 어떻게 보내는지 정하고, 그 하루에서 가장 자주 하는 말을 골라요. 말투는 거기서 자연스럽게 나와요.', answered_at: day(1), created_at: day(2), seen: 1 },
     { id: 2, token: 'demo-open-question-token-000000', body: '다음 캐릭터는 언제 나와요?', images: [D(4)], answer: '', answered_at: null, created_at: day(0.2), seen: 0 },
   ],
+  notices: [
+    { id: 1, body: '익명 질문함 운영 중. 캐릭터 관련 질문 환영', pinned: 1, created_at: day(30), updated_at: day(30) },
+    { id: 2, body: '권이진 2차 업데이트 완료.\n호감도 단계별 대사 추가, 새 도입부 2종.\nhttps://caveduck.io/user/saccharin', pinned: 0, created_at: day(0.3), updated_at: day(0.3) },
+    { id: 3, body: '이번 주말 신작 공개 예정. 로판 시종 캐릭터', pinned: 0, created_at: day(4), updated_at: day(4) },
+    { id: 4, body: '사이트 오픈', pinned: 0, created_at: day(12), updated_at: day(12) },
+  ],
   admin: false,
 };
+const sortNotes = (a, b) => b.pinned - a.pinned || b.created_at - a.created_at;
 
 const pub = (w) => {
   const { body_html, ...rest } = w;
@@ -83,6 +90,7 @@ export default {
     return tick(w);
   },
   links: () => tick([...store.links].sort((a, b) => a.sort - b.sort)),
+  notices: (limit = 50) => tick([...store.notices].sort(sortNotes).slice(0, limit)),
   ask: async (form) => {
     const body = String(form.get('body') || '').trim();
     if (!body) throw err('질문 내용 입력 필요');
@@ -169,6 +177,24 @@ export default {
   },
   deleteLink: async (id) => {
     store.links = store.links.filter((l) => l.id !== id);
+    return tick({ ok: true });
+  },
+  adminNotices: () => tick([...store.notices].sort(sortNotes)),
+  saveNotice: async (n) => {
+    const body = String(n.body || '').trim();
+    if (!body) throw err('공지 내용 입력 필요');
+    const t = Date.now();
+    if (n.id) {
+      const x = store.notices.find((v) => v.id === n.id);
+      Object.assign(x, { body, pinned: n.pinned ? 1 : 0, updated_at: t });
+      return tick(x);
+    }
+    const x = { id: nextId++, body, pinned: n.pinned ? 1 : 0, created_at: t, updated_at: t };
+    store.notices.push(x);
+    return tick(x);
+  },
+  deleteNotice: async (id) => {
+    store.notices = store.notices.filter((n) => n.id !== id);
     return tick({ ok: true });
   },
   settings: () => tick(store.site),

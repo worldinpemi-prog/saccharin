@@ -24,6 +24,39 @@ export function fmtDate(ts) {
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
 }
 
+export function fmtDateTime(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  return `${fmtDate(ts)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** 글 안의 http(s) 주소만 링크로 바꾸고 나머지는 전부 이스케이프 */
+export function linkify(text) {
+  const s = String(text ?? '');
+  let out = '';
+  let last = 0;
+  for (const m of s.matchAll(/https?:\/\/[^\s<>"'`]+/g)) {
+    let url = m[0];
+    const trail = url.match(/[).,!?:;\]]+$/);
+    if (trail) url = url.slice(0, -trail[0].length);
+    out += esc(s.slice(last, m.index)) + `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>`;
+    last = m.index + url.length;
+  }
+  return out + esc(s.slice(last));
+}
+
+export const NEW_MS = 3 * 86400 * 1000; // 이 기간 안에 올린 공지에 'new' 점 표시
+
+export function noteHTML(n) {
+  const isNew = Date.now() - n.created_at < NEW_MS;
+  return `<li class="note" id="n-${Number(n.id)}">
+    <p class="note-time"><time datetime="${new Date(n.created_at).toISOString()}">${fmtDateTime(n.created_at)}</time>${
+      n.pinned ? '<span class="note-tag">고정</span>' : ''
+    }${isNew ? '<span class="note-new">new</span>' : ''}</p>
+    <p class="note-text">${linkify(n.body)}</p>
+  </li>`;
+}
+
 export const ICON = {
   arrowUR:
     '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg>',

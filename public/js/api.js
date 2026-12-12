@@ -35,6 +35,7 @@ const real = {
   },
   work: (slug) => req('GET', '/api/works/' + encodeURIComponent(slug)),
   links: () => req('GET', '/api/links'),
+  notices: (limit) => req('GET', '/api/notices' + (limit ? '?limit=' + limit : '')),
   ask: (form) => req('POST', '/api/ask', form, true),
   askView: (token) => req('GET', '/api/ask/' + encodeURIComponent(token)),
 
@@ -59,6 +60,9 @@ const real = {
   adminLinks: () => req('GET', '/api/admin/links'),
   saveLink: (l) => (l.id ? req('PUT', '/api/admin/links/' + l.id, l) : req('POST', '/api/admin/links', l)),
   deleteLink: (id) => req('DELETE', '/api/admin/links/' + id),
+  adminNotices: () => req('GET', '/api/admin/notices'),
+  saveNotice: (n) => (n.id ? req('PUT', '/api/admin/notices/' + n.id, n) : req('POST', '/api/admin/notices', n)),
+  deleteNotice: (id) => req('DELETE', '/api/admin/notices/' + id),
   settings: () => req('GET', '/api/admin/settings'),
   saveSettings: (s) => req('PUT', '/api/admin/settings', s),
 };
