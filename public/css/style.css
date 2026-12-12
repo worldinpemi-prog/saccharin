@@ -350,6 +350,13 @@ main:focus { outline: none; }
 }
 .work-body { padding: clamp(20px, 3vw, 40px) var(--pad) clamp(80px, 10vw, 140px); border-top: 1px solid var(--line); }
 .work-frame { display: block; width: 100%; max-width: 920px; margin: 0 auto; border: 0; min-height: 200px; background: transparent; }
+.intro-clip { position: relative; overflow: hidden; transition: max-height .7s var(--ease); }
+.intro-fold.is-folded .intro-clip { max-height: 520px; }
+.intro-fold.is-folded .intro-clip::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 180px; background: linear-gradient(to bottom, rgba(243, 244, 244, 0), var(--paper) 88%); pointer-events: none; }
+.intro-toggle-wrap { display: flex; justify-content: center; padding-top: 24px; }
+.intro-fold.is-folded .intro-toggle-wrap { margin-top: -40px; position: relative; }
+.intro-fold.is-short .intro-clip { max-height: none !important; }
+.intro-fold.is-short .intro-clip::after, .intro-fold.is-short .intro-toggle-wrap { display: none; }
 
 .more { padding: clamp(64px, 8vw, 120px) 0 clamp(100px, 12vw, 160px); background: var(--paper-2); }
 .more-head { display: flex; justify-content: space-between; align-items: end; padding: 0 var(--pad) 28px; gap: var(--gap); }

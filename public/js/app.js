@@ -587,16 +587,49 @@ new ResizeObserver(s).observe(document.documentElement);addEventListener('load',
 </head><body>${html}${resize}</body></html>`;
 }
 
-export function mountFrame(iframe, html) {
+export function mountFrame(iframe, html, onHeight) {
   iframe.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
   iframe.srcdoc = frameDoc(html);
   const onMsg = (e) => {
     if (e.source === iframe.contentWindow && e.data && typeof e.data.sfFrame === 'number') {
-      iframe.style.height = Math.min(e.data.sfFrame + 4, 40000) + 'px';
+      const h = Math.min(e.data.sfFrame + 4, 40000);
+      iframe.style.height = h + 'px';
+      if (onHeight) onHeight(h);
     }
   };
   window.addEventListener('message', onMsg);
   return () => window.removeEventListener('message', onMsg);
+}
+
+// 작품 소개: 처음엔 윗부분만 보이게 접어두고, 버튼으로 펼치기/접기
+const FOLD_H = 520;
+function setupIntroFold() {
+  const fold = $('.intro-fold', main);
+  const clip = $('.intro-clip', main);
+  const btn = $('.intro-toggle', main);
+  let open = false;
+  btn.addEventListener('click', () => {
+    open = !open;
+    const from = clip.offsetHeight;
+    clip.style.maxHeight = from + 'px';
+    fold.classList.toggle('is-folded', !open);
+    btn.setAttribute('aria-expanded', String(open));
+    btn.textContent = open ? '소개 접기' : '소개 펼치기';
+    const to = open ? clip.scrollHeight : FOLD_H;
+    requestAnimationFrame(() => (clip.style.maxHeight = to + 'px'));
+    const done = () => {
+      clip.removeEventListener('transitionend', done);
+      if (open) clip.style.maxHeight = 'none';
+    };
+    clip.addEventListener('transitionend', done);
+    if (reduceMotion()) done();
+    if (!open) {
+      const top = fold.getBoundingClientRect().top + window.scrollY - 100;
+      if (window.scrollY > top) window.scrollTo({ top, behavior: reduceMotion() ? 'auto' : 'smooth' });
+    }
+  });
+  // 소개가 짧으면 접지 않음
+  return (h) => fold.classList.toggle('is-short', h <= FOLD_H + 140);
 }
 
 pages.work = {
@@ -630,7 +663,14 @@ pages.work = {
         </div>
         <div class="work-cover"><div class="card-media rv-img">${media(w.thumb, w.title, w.kind)}</div></div>
       </header>
-      ${w.body_html ? `<div class="work-body"><iframe class="work-frame" title="${esc(w.title)} 소개"></iframe></div>` : ''}
+      ${
+        w.body_html
+          ? `<div class="work-body"><div class="intro-fold is-folded">
+        <div class="intro-clip" id="intro-clip"><iframe class="work-frame" title="${esc(w.title)} 소개"></iframe></div>
+        <div class="intro-toggle-wrap"><button class="btn intro-toggle" type="button" aria-expanded="false" aria-controls="intro-clip">소개 펼치기</button></div>
+      </div></div>`
+          : ''
+      }
     </article>
     ${
       siblings.length > 1
@@ -651,7 +691,7 @@ pages.work = {
 
     const off = [];
     const frame = $('.work-frame', main);
-    if (frame) off.push(mountFrame(frame, w.body_html));
+    if (frame) off.push(mountFrame(frame, w.body_html, setupIntroFold()));
 
     const track = $('.more-track', main);
     if (track) {
